@@ -238,7 +238,9 @@ export function applyDecision(goal: GoalState, decision: GoalDecision, tokensThi
  *
  * Only the tail, because the evaluation runs after every turn and a long thread
  * would make each one cost more than the work it is judging. The tail is where
- * the evidence is: the condition is about what just happened.
+ * the evidence is: the condition is about what just happened. For the same
+ * reason a newest message over the budget by itself keeps its end; left out
+ * whole, it left the evaluator nothing to judge.
  */
 export function buildTranscript(messages: Array<{ role: string; text: string }>, budget = 12_000): string {
     const lines: string[] = [];
@@ -247,6 +249,8 @@ export function buildTranscript(messages: Array<{ role: string; text: string }>,
         const m = messages[i];
         const line = `${m.role}: ${m.text}`;
         if (used + line.length > budget) {
+            // Never half a surrogate pair at the cut.
+            if (!lines.length) lines.push(`${m.role}: …${m.text.slice(-budget).replace(/^[\uDC00-\uDFFF]/, '')}`);
             lines.unshift('[earlier turns omitted]');
             break;
         }

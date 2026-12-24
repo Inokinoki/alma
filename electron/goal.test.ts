@@ -178,6 +178,15 @@ describe('buildTranscript', () => {
         expect(out).not.toContain('omitted');
         expect(out).toContain('user: hi');
     });
+
+    it('keeps the end of a newest message that is over the budget by itself', () => {
+        const out = buildTranscript([
+            { role: 'user', text: 'go' },
+            { role: 'assistant', text: `${'x'.repeat(12_000)} npm test exits 0` },
+        ]);
+        expect(out.startsWith('[earlier turns omitted]\n\nassistant: …xxx')).toBe(true);
+        expect(out.endsWith('npm test exits 0')).toBe(true);
+    });
 });
 
 describe('pausing', () => {

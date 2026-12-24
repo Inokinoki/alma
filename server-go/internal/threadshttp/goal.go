@@ -43,6 +43,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"github.com/yetone/alma/server-go/ai"
 	"github.com/yetone/alma/server-go/internal/embeddings"
@@ -308,6 +309,14 @@ func goalTranscript(roles, texts []string) string {
 		line := roles[i] + ": " + texts[i]
 		n := u16len(line)
 		if used+n > 12000 {
+			if len(lines) == 0 { // the newest message alone: its end
+				u := utf16.Encode([]rune(texts[i]))
+				u = u[max(0, len(u)-12000):]
+				if len(u) > 0 && u[0] >= 0xDC00 && u[0] < 0xE000 {
+					u = u[1:] // never half a surrogate pair
+				}
+				lines = []string{roles[i] + ": …" + string(utf16.Decode(u))}
+			}
 			lines = append([]string{"[earlier turns omitted]"}, lines...)
 			break
 		}
